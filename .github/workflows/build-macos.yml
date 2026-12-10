@@ -1,0 +1,36 @@
+name: Build spektrafilm OFX (macOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure Metal toolchain
+        run: |
+          xcrun -sdk macosx metal -v || xcodebuild -downloadComponent MetalToolchain
+
+      - name: Build (universal: Apple Silicon + Intel)
+        run: |
+          chmod +x build_macos.sh
+          ./build_macos.sh build-release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Collect bundles
+        run: |
+          mkdir -p dist
+          find build-release -maxdepth 4 -name "*.ofx.bundle" -type d -prune -exec cp -R {} dist/ \;
+          # ad-hoc sign so macOS will load them
+          for b in dist/*.ofx.bundle; do codesign --force --deep --sign - "$b"; done
+          cp install_instructions.txt dist/ || true
+          ls -la dist
+          cd dist && zip -r -y ../spektrafilm-OFX-macOS.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spektrafilm-OFX-macOS
+          path: spektrafilm-OFX-macOS.zip
