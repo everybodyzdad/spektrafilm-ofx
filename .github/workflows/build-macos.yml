@@ -15,7 +15,7 @@ jobs:
         run: |
           xcrun -sdk macosx metal -v || xcodebuild -downloadComponent MetalToolchain
 
-      - name: Build (universal: Apple Silicon + Intel)
+      - name: Build universal (Apple Silicon + Intel)
         run: |
           chmod +x build_macos.sh
           ./build_macos.sh build-release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
